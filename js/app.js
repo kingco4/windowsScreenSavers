@@ -51,7 +51,21 @@
       'document.addEventListener("mousemove",wake);wake();setTimeout(function(){hint.classList.add("gone");},4000);})();\n' +
       '</script>\n</body>\n</html>\n';
   }
+  // Inside a Claude artifact the page is sandboxed, so saves go through its downloads capability.
+  var dlApi = null;
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('downloads').then(function (d) { dlApi = d; }).catch(function () {});
+  }
   function download(filename, text) {
+    if (dlApi) {
+      dlApi.save({ filename: filename, data: text }).catch(function (e) {
+        if (e && e.code !== 'declined' && e.code !== 'rate_limited') blobDownload(filename, text);
+      });
+      return;
+    }
+    blobDownload(filename, text);
+  }
+  function blobDownload(filename, text) {
     var blob = new Blob([text], { type: 'text/html' });
     var a = el('a', { href: URL.createObjectURL(blob), download: filename });
     document.body.appendChild(a); a.click();
