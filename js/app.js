@@ -1,8 +1,8 @@
-/* Screensaver Studio — builds a live preview + control panel for each screensaver
- * and turns the current settings into a standalone, offline HTML download. */
+/* Screensaver Studio — builds a retro "Properties" window for each screensaver:
+ * a live preview inside a monitor, grouped settings, and download buttons. */
 (function () {
   var ORDER = ['matrix', 'ribbon', 'pipes'];
-  var ICONS = {
+  var SHAPE_ICONS = {
     circle: '<circle cx="12" cy="12" r="8"/>',
     square: '<rect x="5" y="5" width="14" height="14"/>',
     triangle: '<path d="M12 4 L20.5 19 L3.5 19 Z"/>',
@@ -10,6 +10,12 @@
     heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10C19.5 15.4 12 20 12 20z"/>',
     mix: '<circle cx="8" cy="8" r="4"/><rect x="13" y="4" width="7" height="7"/><path d="M8 13l4 7H4z"/><path d="M17 13l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.5-2.5 1.5.6-2.8-2.1-1.9 2.8-.3z"/>'
   };
+  // which group box each kind of control goes in
+  var GROUPS = [
+    ['Style', ['text', 'select', 'shapes']],
+    ['Colours', ['color']],
+    ['Adjust', ['range', 'toggle']]
+  ];
 
   function el(tag, attrs, html) {
     var e = document.createElement(tag);
@@ -19,72 +25,52 @@
   }
   function fmt(v, f) {
     if (f === 'pct') return Math.round(v * 100) + '%';
-    if (f === 'x') return (+v).toFixed(2).replace(/\.?0+$/, '') + '×';
-    if (f === 'px') return v + 'px';
-    if (f === 's') return (+v).toFixed(1) + 's';
+    if (f === 'x') return (+v).toFixed(2).replace(/\.?0+$/, '') + 'x';
+    if (f === 'px') return v + ' px';
+    if (f === 's') return (+v).toFixed(1) + ' s';
     return String(v);
   }
-  function slug(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'screensaver'; }
-  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  // ---------- standalone download ----------
-  function buildStandalone(saver, cfg) {
-    var title = (cfg.name ? cfg.name + ' — ' : '') + saver.title;
-    var json = JSON.stringify(cfg).replace(/</g, '\\u003c');
-    return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
-      '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-      '<title>' + escapeHtml(title) + '</title>\n' +
-      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}' +
-      'canvas{display:block;width:100vw;height:100vh}body.idle{cursor:none}' +
-      '#hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);font:14px/1.4 system-ui,sans-serif;color:#ddd;' +
-      'background:rgba(20,20,20,.75);padding:10px 16px;border-radius:999px;transition:opacity .8s;pointer-events:none}' +
-      '#hint.gone{opacity:0}</style>\n</head>\n<body>\n<canvas id="screen"></canvas>\n' +
-      '<div id="hint">Double-click or press F to go full screen</div>\n<script>\n' +
-      '/* ' + saver.title + ' — made with Screensaver Studio. Settings: */\n' +
-      'var CONFIG = ' + json + ';\n' +
-      'var run = ' + saver.run.toString() + ';\n' +
-      'run(document.getElementById("screen"), CONFIG);\n' +
-      '(function(){var hint=document.getElementById("hint"),t;' +
-      'function fs(){var d=document;if(d.fullscreenElement){d.exitFullscreen();}else if(d.documentElement.requestFullscreen){d.documentElement.requestFullscreen().catch(function(){});}}' +
-      'document.addEventListener("dblclick",fs);document.addEventListener("keydown",function(e){if(e.key==="f"||e.key==="F")fs();});' +
-      'function wake(){document.body.classList.remove("idle");clearTimeout(t);t=setTimeout(function(){document.body.classList.add("idle");},2000);}' +
-      'document.addEventListener("mousemove",wake);wake();setTimeout(function(){hint.classList.add("gone");},4000);})();\n' +
-      '</script>\n</body>\n</html>\n';
-  }
+  // ---------- saving files ----------
   // Inside a Claude artifact the page is sandboxed, so saves go through its downloads capability.
   var dlApi = null;
   if (window.claude && typeof window.claude.use === 'function') {
     window.claude.use('downloads').then(function (d) { dlApi = d; }).catch(function () {});
   }
-  function download(filename, text) {
+  function save(file, status) {
+    status('Saving ' + file.filename + '...');
     if (dlApi) {
-      dlApi.save({ filename: filename, data: text }).catch(function (e) {
-        if (e && e.code !== 'declined' && e.code !== 'rate_limited') blobDownload(filename, text);
+      dlApi.save({ filename: file.filename, data: file.data }).then(function () {
+        status('Saved ' + file.filename);
+      }).catch(function (e) {
+        if (e && (e.code === 'declined' || e.code === 'rate_limited')) status('Download cancelled');
+        else { blobSave(file); status('Saved ' + file.filename); }
       });
       return;
     }
-    blobDownload(filename, text);
+    blobSave(file);
+    status('Saved ' + file.filename);
   }
-  function blobDownload(filename, text) {
-    var blob = new Blob([text], { type: 'text/html' });
-    var a = el('a', { href: URL.createObjectURL(blob), download: filename });
+  function blobSave(file) {
+    var type = /\.zip$/.test(file.filename) ? 'application/zip' : 'text/html';
+    var a = el('a', { href: URL.createObjectURL(new Blob([file.data], { type: type })), download: file.filename });
     document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
 
   // ---------- controls ----------
   function control(item, cfg, onChange) {
     var wrap = el('div', { class: 'field field-' + item.type, 'data-key': item.key });
-    var id = 'f-' + Math.random().toString(36).slice(2, 8);
+    var id = 'f-' + item.key + '-' + Math.random().toString(36).slice(2, 6);
     var input;
     if (item.type === 'toggle') {
-      wrap.innerHTML = '<label class="toggle" for="' + id + '"><input type="checkbox" id="' + id + '"><span class="switch"></span><span>' + item.label + '</span></label>';
+      wrap.innerHTML = '<input type="checkbox" id="' + id + '"><label for="' + id + '">' + item.label + '</label>';
       input = wrap.querySelector('input');
       input.checked = !!cfg[item.key];
       input.addEventListener('change', function () { onChange(item.key, input.checked); });
       return wrap;
     }
-    var label = el('label', { for: id }, '<span>' + item.label + '</span>');
+    var label = el('label', { for: id }, '<span>' + item.label + ':</span>');
     wrap.appendChild(label);
     if (item.type === 'text') {
       input = el('input', { type: 'text', id: id, maxlength: item.max || 24, spellcheck: 'false', autocomplete: 'off' });
@@ -92,7 +78,7 @@
       input.addEventListener('input', function () { onChange(item.key, input.value); });
     } else if (item.type === 'select') {
       input = el('select', { id: id });
-      item.options.forEach(function (o) { var op = el('option', { value: o[0] }, o[1]); input.appendChild(op); });
+      item.options.forEach(function (o) { input.appendChild(el('option', { value: o[0] }, o[1])); });
       input.value = cfg[item.key];
       input.addEventListener('change', function () { onChange(item.key, input.value); });
     } else if (item.type === 'color') {
@@ -106,10 +92,11 @@
       input.value = cfg[item.key];
       input.addEventListener('input', function () { out.textContent = fmt(input.value, item.fmt); onChange(item.key, +input.value); });
     } else if (item.type === 'shapes') {
+      label.removeAttribute('for');
       input = el('div', { class: 'shape-picker', role: 'radiogroup', 'aria-label': item.label });
       item.options.forEach(function (o) {
-        var b = el('button', { type: 'button', role: 'radio', 'data-v': o[0], title: o[1] },
-          '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[o[0]] + '</svg><span>' + o[1] + '</span>');
+        var b = el('button', { type: 'button', role: 'radio', title: o[1] },
+          '<svg viewBox="0 0 24 24" aria-hidden="true">' + SHAPE_ICONS[o[0]] + '</svg><span>' + o[1] + '</span>');
         b.setAttribute('aria-checked', String(cfg[item.key] === o[0]));
         b.addEventListener('click', function () {
           input.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-checked', 'false'); });
@@ -123,77 +110,107 @@
     return wrap;
   }
 
-  // ---------- one section per screensaver ----------
+  // ---------- one "Properties" window per screensaver ----------
   var instances = [];
   function mount(saver, host) {
     var cfg = Object.assign({}, saver.defaults);
     var stage = host.querySelector('.stage');
-    var canvas = stage.querySelector('canvas');
     var form = host.querySelector('.controls');
+    var statusEl = host.querySelector('.status-text');
     var fields = {};
-
-    var inst = saver.run(canvas, cfg);
+    var inst = saver.run(stage.querySelector('canvas'), cfg);
     instances.push({ inst: inst, stage: stage });
 
+    function status(t) { statusEl.textContent = t; }
     function refreshVisibility() {
-      saver.schema.forEach(function (item) {
-        if (item.when) fields[item.key].hidden = !item.when(cfg);
-      });
+      saver.schema.forEach(function (item) { if (item.when) fields[item.key].hidden = !item.when(cfg); });
+      form.querySelectorAll('fieldset').forEach(function (fs) { fs.hidden = !fs.querySelector('.field:not([hidden])'); });
     }
+    function changed(k, v) { cfg[k] = v; inst.update(cfg); refreshVisibility(); status('Ready'); }
     function buildForm() {
       form.innerHTML = '';
-      saver.schema.forEach(function (item) {
-        var f = control(item, cfg, function (k, v) {
-          cfg[k] = v;
-          inst.update(cfg);
-          refreshVisibility();
-        });
-        fields[item.key] = f;
-        form.appendChild(f);
+      GROUPS.forEach(function (g) {
+        var items = saver.schema.filter(function (it) { return g[1].indexOf(it.type) >= 0; });
+        if (!items.length) return;
+        var fs = el('fieldset', null, '<legend>' + g[0] + '</legend>');
+        items.forEach(function (item) { var f = control(item, cfg, changed); fields[item.key] = f; fs.appendChild(f); });
+        form.appendChild(fs);
       });
       refreshVisibility();
     }
     buildForm();
 
-    host.querySelector('[data-act="fullscreen"]').addEventListener('click', function () {
-      if (stage.requestFullscreen) stage.requestFullscreen().catch(function () {});
-      else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+    function fullscreen() {
+      if (document.fullscreenElement) { document.exitFullscreen(); return; }
+      var req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+      if (req) { var p = req.call(stage); if (p && p.catch) p.catch(function () {}); }
+    }
+    stage.addEventListener('dblclick', fullscreen);
+    host.querySelector('[data-act="preview"]').addEventListener('click', fullscreen);
+    host.querySelector('[data-act="scr"]').addEventListener('click', function () {
+      try { save(window.Packager.windowsZip(saver, cfg), status); }
+      catch (e) { status('Could not build the Windows screensaver: ' + e.message); }
     });
-    stage.addEventListener('dblclick', function () {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (stage.requestFullscreen) stage.requestFullscreen().catch(function () {});
-    });
-    host.querySelector('[data-act="download"]').addEventListener('click', function () {
-      download(slug(saver.title) + '-' + slug(cfg.name || saver.id) + '.html', buildStandalone(saver, cfg));
-    });
+    host.querySelector('[data-act="html"]').addEventListener('click', function () { save(window.Packager.htmlFile(saver, cfg), status); });
     host.querySelector('[data-act="reset"]').addEventListener('click', function () {
       cfg = Object.assign({}, saver.defaults);
       buildForm();
       inst.update(cfg);
+      status('Settings reset');
+    });
+    host.querySelector('[data-act="close"]').addEventListener('click', function () {
+      var next = host.nextElementSibling;
+      if (next) next.scrollIntoView({ behavior: 'smooth' });
     });
   }
 
-  function sectionHtml(saver, n) {
-    return '<div class="saver-head"><span class="num">0' + n + '</span><div><h2>' + saver.title + '</h2><p>' + saver.tagline + '</p></div></div>' +
-      '<div class="saver-body">' +
-      '<div class="stage-col"><div class="stage"><canvas aria-label="' + saver.title + ' live preview"></canvas>' +
-      '<span class="live">Live preview · double-click for full screen</span></div>' +
-      '<div class="actions">' +
-      '<button class="btn primary" data-act="download" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>Download my screensaver</button>' +
-      '<button class="btn" data-act="fullscreen" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen</button>' +
-      '<button class="btn ghost" data-act="reset" type="button">Reset</button>' +
+  function windowHtml(saver) {
+    return '<div class="title-bar"><span class="title-text"><img src="' + iconData(saver.id) + '" alt="" width="16" height="16">' +
+      saver.title + ' Properties</span>' +
+      '<span class="title-buttons"><button type="button" tabindex="-1" aria-hidden="true">_</button>' +
+      '<button type="button" tabindex="-1" aria-hidden="true">&#9633;</button>' +
+      '<button type="button" data-act="close" aria-label="Next screensaver">&times;</button></span></div>' +
+      '<div class="window-body">' +
+      '<p class="intro">' + saver.tagline + '</p>' +
+      '<div class="props">' +
+      '<div class="monitor-col"><div class="monitor"><div class="stage"><canvas aria-label="' + saver.title + ' live preview"></canvas></div>' +
+      '<span class="led"></span></div><div class="monitor-stand"></div><div class="monitor-base"></div>' +
+      '<p class="tip">Double-click the screen for full screen.</p></div>' +
+      '<form class="controls" onsubmit="return false"></form>' +
+      '</div>' +
+      '<div class="dialog-buttons">' +
+      '<button class="btn default" data-act="scr" type="button">Download for Windows (.scr)</button>' +
+      '<button class="btn" data-act="html" type="button">Download .html</button>' +
+      '<button class="btn" data-act="preview" type="button">Preview</button>' +
+      '<button class="btn" data-act="reset" type="button">Reset</button>' +
       '</div></div>' +
-      '<form class="controls" onsubmit="return false"></form></div>';
+      '<div class="status-bar"><span class="status-text">Ready</span><span>Live preview</span></div>';
+  }
+
+  // ---------- little pixel icons (also used on the desktop) ----------
+  function iconData(id) {
+    var svg = window.StudioIcons[id];
+    return 'data:image/svg+xml,' + encodeURIComponent(svg);
+  }
+
+  function clock() {
+    var c = document.getElementById('clock');
+    if (!c) return;
+    function tick() {
+      var d = new Date(), h = d.getHours(), m = d.getMinutes();
+      c.textContent = ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m + ' ' + (h < 12 ? 'AM' : 'PM');
+    }
+    tick(); setInterval(tick, 10000);
   }
 
   function init() {
-    ORDER.forEach(function (id, i) {
+    document.querySelectorAll('[data-icon]').forEach(function (img) { img.src = iconData(img.getAttribute('data-icon')); });
+    ORDER.forEach(function (id) {
       var saver = window.Savers[id];
       var host = document.getElementById(id);
-      host.innerHTML = sectionHtml(saver, i + 1);
+      host.innerHTML = windowHtml(saver);
       mount(saver, host);
     });
-    // only animate previews that are on screen (or full screen)
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
@@ -202,6 +219,7 @@
       }, { threshold: 0.01 });
       instances.forEach(function (x) { io.observe(x.stage); });
     }
+    clock();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
