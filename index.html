@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Screensaver Studio</title>
-  <meta name="claude:search" content="A retro 1990s desktop-style studio, with a teal background, grey bevelled windows and a taskbar, for customising three screensavers: a Matrix-style digital rain that spells your name, a red wireframe ribbon that folds into your name, and 3D pipes built from circles, squares, triangles, stars or hearts. Adjust settings with live previews, then download a Windows .scr screensaver or a standalone HTML file.">
+  <meta name="claude:search" content="A retro 1990s desktop-style studio, with a teal background, grey bevelled windows and a taskbar, for customising three screensavers: a Matrix-style digital rain that spells your name, a red wireframe ribbon that folds into your name, and 3D pipes built from circles, squares, triangles, stars or hearts. Adjust settings with live previews, then download a Windows .scr or Mac .saver screensaver, or a standalone HTML file.">
   <meta name="description" content="Customise three classic-style screensavers (name rain, a name ribbon and 3D shape pipes), then download them as a real Windows screensaver.">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -25,7 +25,7 @@
           <img class="welcome-art" data-icon="studio" alt="" width="64" height="64">
           <div>
             <h1>Make the classic screensavers yours.</h1>
-            <p>Put your name in the falling code, fold it into a flowing red ribbon, or rebuild the 3D pipes out of stars and hearts. Every change shows up live in the little monitor. When you're happy, download it as a real Windows screensaver (<b>.scr</b>) or as a web page that plays anywhere.</p>
+            <p>Put your name in the falling code, fold it into a flowing red ribbon, or rebuild the 3D pipes out of stars and hearts. Every change shows up live in the little monitor. When you're happy, download it as a real screensaver for Windows (<b>.scr</b>) or Mac (<b>.saver</b>), or as a web page that plays anywhere.</p>
             <div class="welcome-buttons">
               <a class="btn" href="#matrix">Name Rain</a>
               <a class="btn" href="#ribbon">Name Ribbon</a>
@@ -53,12 +53,13 @@
 </ol>
 <p>It plays full screen using Microsoft Edge, which comes with Windows. Move the mouse or press a key to stop it. The file isn't code-signed, so SmartScreen may warn you the first time: choose <b>More info</b>, then <b>Run anyway</b>.</p>
 
-<h2>MAC  (.html download)</h2>
+<h2>MAC  (.saver download)</h2>
 <ol>
-<li>Install the free, open-source <b>WebViewScreenSaver</b>.</li>
-<li>Open System Settings &gt; Screen Saver, pick it and click <b>Options</b>.</li>
-<li>Add the address of your file, e.g. file:///Users/you/Downloads/Name Rain.html</li>
+<li>Click <b>Download for Mac (.saver)</b> and unzip it (Safari may do this for you).</li>
+<li>It isn't notarized by Apple, so macOS blocks it at first. Open Terminal and run the one line in <b>How to install (Mac).txt</b>, or after the first refusal go to System Settings &gt; Privacy &amp; Security and click <b>Open Anyway</b>.</li>
+<li>Double-click the .saver, choose <b>Install for this user only</b>, then pick it in System Settings &gt; Screen Saver.</li>
 </ol>
+<p>Needs macOS 11 or newer. Works on Intel and Apple Silicon Macs.</p>
 
 <h2>ANYWHERE ELSE  (.html download)</h2>
 <p>Open the file in any browser and double-click (or press F) for full screen. Great on a spare monitor or a TV. It works offline.</p>
@@ -83,6 +84,7 @@
   <script src="js/savers/ribbon.js"></script>
   <script src="js/savers/pipes.js"></script>
   <script src="js/scr-stub.js"></script>
+  <script src="js/saver-stub.js"></script>
   <script src="js/packager.js"></script>
   <script src="js/app.js"></script>
 </body>

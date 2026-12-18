@@ -151,6 +151,10 @@
       try { save(window.Packager.windowsZip(saver, cfg), status); }
       catch (e) { status('Could not build the Windows screensaver: ' + e.message); }
     });
+    host.querySelector('[data-act="mac"]').addEventListener('click', function () {
+      try { save(window.Packager.macZip(saver, cfg), status); }
+      catch (e) { status('Could not build the Mac screensaver: ' + e.message); }
+    });
     host.querySelector('[data-act="html"]').addEventListener('click', function () { save(window.Packager.htmlFile(saver, cfg), status); });
     host.querySelector('[data-act="reset"]').addEventListener('click', function () {
       cfg = Object.assign({}, saver.defaults);
@@ -180,6 +184,7 @@
       '</div>' +
       '<div class="dialog-buttons">' +
       '<button class="btn default" data-act="scr" type="button">Download for Windows (.scr)</button>' +
+      '<button class="btn" data-act="mac" type="button">Download for Mac (.saver)</button>' +
       '<button class="btn" data-act="html" type="button">Download .html</button>' +
       '<button class="btn" data-act="preview" type="button">Preview</button>' +
       '<button class="btn" data-act="reset" type="button">Reset</button>' +

@@ -11,7 +11,8 @@ A static website for remixing three classic-style screensavers and downloading t
 The site is styled like a 1990s desktop: a teal background, grey bevelled "Properties" windows with a live preview inside a monitor, and a taskbar. Each window has two downloads:
 
 - **Download for Windows (.scr)**: a zip containing a real Windows screensaver plus `How to install.txt`. The user right-clicks the `.scr` and chooses **Install**.
-- **Download .html**: a single self-contained page that plays offline in any browser. It works on a Mac with WebViewScreenSaver.
+- **Download for Mac (.saver)**: a zip containing a real macOS screensaver bundle plus `How to install (Mac).txt`.
+- **Download .html**: a single self-contained page that plays offline in any browser.
 
 ## How the Windows screensaver works
 
@@ -35,6 +36,22 @@ scr-host/build.sh
 
 The host is not code-signed, so SmartScreen may warn users the first time.
 
+## How the Mac screensaver works
+
+`saver-host/host.c` is the bundle executable: a universal (arm64 + x86_64), ad-hoc-signed Mach-O bundle. It is written in plain C against the Objective-C runtime, so it builds on Linux with clang and lld without the macOS SDK. The `.tbd` files in `saver-host/stubs` list the few runtime symbols it links against. One binary serves every download. The website builds the bundle around it:
+
+```
+Name.saver/Contents/Info.plist                   unique NSPrincipalClass and bundle id
+Name.saver/Contents/MacOS/ScreensaverStudio      the prebuilt binary (mode 755)
+Name.saver/Contents/Resources/screensaver.html   the customised page
+```
+
+When macOS loads the bundle, a constructor registers a `ScreenSaverView` subclass named after the bundle's `NSPrincipalClass`. The view shows the page in a `WKWebView`. Because the class names are unique, several downloads can be installed side by side. The bundle is not notarized, so users clear the quarantine flag once (the included notes explain how). Rebuild with:
+
+```bash
+saver-host/build.sh
+```
+
 ## Run locally
 
 No build step is needed. Open `index.html` in a browser, or serve the folder:
@@ -52,8 +69,10 @@ js/app.js             Properties windows, controls, live previews, saving files
 js/packager.js        builds the .html page, the .scr and the zip
 js/icons.js           pixel-art icons
 js/scr-stub.js        generated: the Windows host as base64
+js/saver-stub.js      generated: the Mac host as base64
 scr-host/             Windows host source, icon and build script
-bin/                  prebuilt Windows host
+saver-host/           Mac host source, linker stubs and build script
+bin/                  prebuilt Windows and Mac hosts
 js/savers/matrix.js   Name Rain
 js/savers/ribbon.js   Name Ribbon (includes a small single-stroke font)
 js/savers/pipes.js    Shape Pipes (self-contained WebGL2 renderer)

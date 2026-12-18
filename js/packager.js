@@ -10,7 +10,7 @@ window.Packager = (function () {
   }
 
   // The page works on its own; opened as "...html#screensaver" (by the .scr host) it hides its hint and cursor.
-  function html(saver, cfg) {
+  function html(saver, cfg, opts) {
     var json = JSON.stringify(cfg).replace(/</g, '\\u003c');
     return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
       '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
@@ -22,11 +22,12 @@ window.Packager = (function () {
       '#hint.gone,body.saver #hint{opacity:0}</style>\n</head>\n<body>\n<canvas id="screen"></canvas>\n' +
       '<div id="hint">Double-click or press F to go full screen</div>\n<script>\n' +
       '/* ' + saver.title + ', made with Screensaver Studio. Settings: */\n' +
+      (opts && opts.screensaver ? 'var SAVER_MODE = true;\n' : '') +
       'var CONFIG = ' + json + ';\n' +
       'var run = ' + saver.run.toString() + ';\n' +
       'run(document.getElementById("screen"), CONFIG);\n' +
       '(function(){var hint=document.getElementById("hint"),t;' +
-      'if(location.hash==="#screensaver"){document.body.className="saver";return;}' +
+      'if(location.hash==="#screensaver"||window.SAVER_MODE){document.body.className="saver";return;}' +
       'function fs(){var d=document;if(d.fullscreenElement){d.exitFullscreen();}else if(d.documentElement.requestFullscreen){d.documentElement.requestFullscreen().catch(function(){});}}' +
       'document.addEventListener("dblclick",fs);document.addEventListener("keydown",function(e){if(e.key==="f"||e.key==="F")fs();});' +
       'function wake(){document.body.classList.remove("idle");clearTimeout(t);t=setTimeout(function(){document.body.classList.add("idle");},2000);}' +
@@ -78,9 +79,10 @@ window.Packager = (function () {
       u32(v, 14, crc); u32(v, 18, f.data.length); u32(v, 22, f.data.length); u16(v, 26, name.length); u16(v, 28, 0);
       h.set(name, 30);
       var c = new Uint8Array(46 + name.length), w = new DataView(c.buffer);
-      u32(w, 0, 0x02014b50); u16(w, 4, 20); u16(w, 6, 20); u16(w, 8, 0x0800); u16(w, 10, 0); u16(w, 12, time); u16(w, 14, date);
+      u32(w, 0, 0x02014b50); u16(w, 4, 0x0314); u16(w, 6, 20); u16(w, 8, 0x0800); u16(w, 10, 0); u16(w, 12, time); u16(w, 14, date);
       u32(w, 16, crc); u32(w, 20, f.data.length); u32(w, 24, f.data.length); u16(w, 28, name.length);
-      u16(w, 30, 0); u16(w, 32, 0); u16(w, 34, 0); u16(w, 36, 0); u32(w, 38, 0); u32(w, 42, offset);
+      // made by Unix (3) so the executable bit survives unzipping on a Mac
+      u16(w, 30, 0); u16(w, 32, 0); u16(w, 34, 0); u16(w, 36, 0); u32(w, 38, ((f.mode || 0x81a4) << 16) >>> 0); u32(w, 42, offset);
       c.set(name, 46);
       parts.push(h, f.data); central.push(c);
       offset += h.length + f.data.length;
@@ -139,9 +141,76 @@ window.Packager = (function () {
     };
   }
 
+  // ---------- macOS .saver bundle ----------
+  function xmlEsc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]; }); }
+  function randomHex(n) {
+    var a = new Uint8Array(n); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (_, i) { a[i] = Math.random() * 256; });
+    return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  function infoPlist(title, id) {
+    var keys = [
+      ['CFBundleDevelopmentRegion', 'en'], ['CFBundleExecutable', 'ScreensaverStudio'],
+      ['CFBundleIdentifier', 'com.screensaverstudio.saver.' + id], ['CFBundleInfoDictionaryVersion', '6.0'],
+      ['CFBundleName', title], ['CFBundleDisplayName', title], ['CFBundlePackageType', 'BNDL'],
+      ['CFBundleShortVersionString', '1.0'], ['CFBundleVersion', '1'], ['LSMinimumSystemVersion', '11.0'],
+      ['NSPrincipalClass', 'ScreensaverStudio_' + id]
+    ];
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n' +
+      '<plist version="1.0">\n<dict>\n' +
+      keys.map(function (k) { return '\t<key>' + k[0] + '</key>\n\t<string>' + xmlEsc(k[1]) + '</string>\n'; }).join('') +
+      '\t<key>CFBundleSupportedPlatforms</key>\n\t<array><string>MacOSX</string></array>\n' +
+      '</dict>\n</plist>\n';
+  }
+  function macInstallText(saverName) {
+    return [
+      'SCREENSAVER STUDIO - HOW TO INSTALL ON A MAC',
+      '============================================',
+      '',
+      'Your screensaver: ' + saverName,
+      '',
+      'This screensaver is not from the App Store and is not notarized by',
+      'Apple, so macOS blocks it the first time. The quickest fix:',
+      '',
+      '1. Open Terminal (Applications > Utilities) and paste this, then',
+      '   press Return (change the folder if you unzipped it elsewhere):',
+      '',
+      '   xattr -dr com.apple.quarantine ~/Downloads/"' + saverName + '"',
+      '',
+      '2. Double-click "' + saverName + '". Choose "Install for this user only".',
+      '',
+      '3. In System Settings > Screen Saver, pick it from the "Other" section.',
+      '',
+      'Prefer not to use Terminal? Double-click the .saver, click Done when',
+      'macOS refuses it, then go to System Settings > Privacy & Security,',
+      'scroll down and click "Open Anyway" next to its name.',
+      '',
+      'Notes',
+      '-----',
+      '- Needs macOS 11 (Big Sur) or newer; works on Intel and Apple Silicon.',
+      '- To remove it, right-click it in Screen Saver settings and choose Delete.',
+      '- To change the name, colours or shapes, customise it again on the',
+      '  Screensaver Studio website and download a new copy.',
+      ''
+    ].join('\n');
+  }
+  function macZip(saver, cfg) {
+    if (!window.SAVER_STUB_B64) throw new Error('Mac screensaver host is missing');
+    var title = fileSafe(titleFor(saver, cfg)), dir = title + '.saver/Contents/';
+    return {
+      filename: title + ' (Mac screensaver).zip',
+      data: zip([
+        { name: dir + 'Info.plist', data: utf8(infoPlist(title, randomHex(8))) },
+        { name: dir + 'MacOS/ScreensaverStudio', data: b64(window.SAVER_STUB_B64), mode: 0x81ed },
+        { name: dir + 'Resources/screensaver.html', data: utf8(html(saver, cfg, { screensaver: true })) },
+        { name: 'How to install (Mac).txt', data: utf8(macInstallText(title + '.saver')) }
+      ])
+    };
+  }
+
   function htmlFile(saver, cfg) {
     return { filename: fileSafe(titleFor(saver, cfg)) + '.html', data: html(saver, cfg) };
   }
 
-  return { html: html, scr: scr, zip: zip, crc32: crc32, windowsZip: windowsZip, htmlFile: htmlFile };
+  return { html: html, scr: scr, zip: zip, crc32: crc32, windowsZip: windowsZip, macZip: macZip, htmlFile: htmlFile };
 })();
