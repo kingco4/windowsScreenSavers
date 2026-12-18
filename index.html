@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Screensaver Studio — remix classic screensavers with your name</title>
+  <meta name="description" content="Customise three classic-style screensavers — name rain, a name ribbon and 3D shape pipes — then download them to keep.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="hero">
+    <nav class="top">
+      <a class="brand" href="#top"><span class="dot"></span>Screensaver Studio</a>
+      <div class="links">
+        <a href="#matrix">Name Rain</a>
+        <a href="#ribbon">Name Ribbon</a>
+        <a href="#pipes">Shape Pipes</a>
+        <a href="#install">How to install</a>
+      </div>
+    </nav>
+    <div class="hero-copy" id="top">
+      <p class="eyebrow">Three classics, remixed</p>
+      <h1>Make the screensavers you grew up with <em>yours</em>.</h1>
+      <p class="lede">Put your name in the falling code, fold it into a flowing ribbon, or rebuild the 3D pipes out of stars and hearts. Tweak everything live, then download a file you can keep and use offline.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="saver" id="matrix"></section>
+    <section class="saver" id="ribbon"></section>
+    <section class="saver" id="pipes"></section>
+
+    <section class="install" id="install">
+      <h2>Using your download</h2>
+      <p class="sub">Each download is a single <code>.html</code> file with your settings built in. It works offline and needs nothing else installed. Open it in any modern browser and double-click (or press <kbd>F</kbd>) to go full screen.</p>
+      <div class="cards">
+        <article>
+          <h3>Windows</h3>
+          <ol>
+            <li>Install the free <strong>Lively Wallpaper</strong> app from the Microsoft Store.</li>
+            <li>In Lively, choose <em>Add wallpaper</em> and pick your downloaded <code>.html</code> file.</li>
+            <li>Open Lively's settings and turn on its screen saver option. Your screensaver then runs when the PC is idle.</li>
+          </ol>
+        </article>
+        <article>
+          <h3>macOS</h3>
+          <ol>
+            <li>Install the open-source <strong>WebViewScreenSaver</strong>.</li>
+            <li>In <em>System Settings → Screen Saver</em>, select it and choose <em>Options</em>.</li>
+            <li>Add the address of your file, e.g. <code>file:///Users/you/Downloads/name-rain.html</code>.</li>
+          </ol>
+        </article>
+        <article>
+          <h3>Anywhere else</h3>
+          <ol>
+            <li>Open the file in a browser and go full screen.</li>
+            <li>Great on a spare monitor, a TV or a kiosk display.</li>
+            <li>Move the mouse and the cursor appears; it hides again after two seconds.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Screensaver Studio · original animations inspired by the classic Windows-era screensavers. Everything runs in your browser.</p>
+  </footer>
+
+  <script src="js/savers/matrix.js"></script>
+  <script src="js/savers/ribbon.js"></script>
+  <script src="js/savers/pipes.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
