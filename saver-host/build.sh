@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the macOS screensaver host (universal arm64 + x86_64, ad-hoc signed) without the
+# Builds the macOS screensaver host (universal arm64 + x86_64) without the
 # macOS SDK, and regenerates js/saver-stub.js (base64 of the binary).
 # Needs: clang, lld (ld64.lld) and llvm-lipo.
 set -euo pipefail
@@ -12,7 +12,9 @@ for arch in arm64 x86_64; do
   min=11.0; [ "$arch" = x86_64 ] && min=10.15
   clang -target "$arch-apple-macos$min" $CFLAGS -c host.c -o "$out/$arch.o"
   "$LD64" -arch "$arch" -platform_version macos "$min" 14.0 -bundle -dead_strip -adhoc_codesign \
-    -install_name ScreensaverStudio -L stubs -lobjc -lSystem -o "$out/$arch" "$out/$arch.o"
+    -install_name ScreensaverStudio -L stubs -lobjc -lSystem -o "$out/$arch.linked" "$out/$arch.o"
+  # leave a fixed 16 KB signature slot; the website signs each downloaded bundle into it
+  python3 reserve_sig.py "$out/$arch.linked" "$out/$arch" 16384
 done
 "$LIPO" -create -output ../bin/ScreensaverStudio-macos "$out/arm64" "$out/x86_64"
 rm -rf "$out"

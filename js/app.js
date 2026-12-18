@@ -146,6 +146,8 @@
       if (req) { var p = req.call(stage); if (p && p.catch) p.catch(function () {}); }
     }
     stage.addEventListener('dblclick', fullscreen);
+    window.StudioPreview = window.StudioPreview || {};
+    window.StudioPreview[saver.id] = fullscreen;
     host.querySelector('[data-act="preview"]').addEventListener('click', fullscreen);
     host.querySelector('[data-act="scr"]').addEventListener('click', function () {
       try { save(window.Packager.windowsZip(saver, cfg), status); }
@@ -162,18 +164,20 @@
       inst.update(cfg);
       status('Settings reset');
     });
-    host.querySelector('[data-act="close"]').addEventListener('click', function () {
-      var next = host.nextElementSibling;
-      if (next) next.scrollIntoView({ behavior: 'smooth' });
-    });
   }
 
+  // the shared title bar markup (Desktop wires up the buttons)
+  function titleBar(title, iconId) {
+    return '<div class="title-bar"><span class="title-text"><img data-icon="' + iconId + '" alt="" width="16" height="16"><span></span></span>' +
+      '<span class="title-buttons">' +
+      '<button type="button" data-win="min" aria-label="Minimize"><span class="g-min"></span></button>' +
+      '<button type="button" data-win="max" aria-label="Maximize"><span class="g-max"></span></button>' +
+      '<button type="button" data-win="close" aria-label="Close"><span class="g-close"></span></button></span></div>';
+  }
+  window.StudioTitleBar = titleBar;
+
   function windowHtml(saver) {
-    return '<div class="title-bar"><span class="title-text"><img src="' + iconData(saver.id) + '" alt="" width="16" height="16">' +
-      saver.title + ' Properties</span>' +
-      '<span class="title-buttons"><button type="button" tabindex="-1" aria-hidden="true">_</button>' +
-      '<button type="button" tabindex="-1" aria-hidden="true">&#9633;</button>' +
-      '<button type="button" data-act="close" aria-label="Next screensaver">&times;</button></span></div>' +
+    return titleBar(saver.title + ' Properties', saver.id) +
       '<div class="window-body">' +
       '<p class="intro">' + saver.tagline + '</p>' +
       '<div class="props">' +
@@ -192,30 +196,22 @@
       '<div class="status-bar"><span class="status-text">Ready</span><span>Live preview</span></div>';
   }
 
-  // ---------- little pixel icons (also used on the desktop) ----------
-  function iconData(id) {
-    var svg = window.StudioIcons[id];
-    return 'data:image/svg+xml,' + encodeURIComponent(svg);
-  }
-
-  function clock() {
-    var c = document.getElementById('clock');
-    if (!c) return;
-    function tick() {
-      var d = new Date(), h = d.getHours(), m = d.getMinutes();
-      c.textContent = ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m + ' ' + (h < 12 ? 'AM' : 'PM');
-    }
-    tick(); setInterval(tick, 10000);
-  }
-
   function init() {
-    document.querySelectorAll('[data-icon]').forEach(function (img) { img.src = iconData(img.getAttribute('data-icon')); });
     ORDER.forEach(function (id) {
       var saver = window.Savers[id];
       var host = document.getElementById(id);
+      host.dataset.title = saver.title + ' Properties';
+      host.dataset.icon = saver.id;
       host.innerHTML = windowHtml(saver);
+      host.querySelector('.title-text > span').textContent = host.dataset.title;
       mount(saver, host);
     });
+    // the static windows in index.html get the same title bar
+    document.querySelectorAll('.window[data-chrome]').forEach(function (w) {
+      w.insertAdjacentHTML('afterbegin', titleBar(w.dataset.title, w.dataset.icon));
+      w.querySelector('.title-text > span').textContent = w.dataset.title;
+    });
+    // pause previews that aren't visible (closed, minimised or scrolled away)
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
@@ -224,7 +220,7 @@
       }, { threshold: 0.01 });
       instances.forEach(function (x) { io.observe(x.stage); });
     }
-    clock();
+    window.Desktop.init();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

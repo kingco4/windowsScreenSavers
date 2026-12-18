@@ -196,13 +196,20 @@ window.Packager = (function () {
   }
   function macZip(saver, cfg) {
     if (!window.SAVER_STUB_B64) throw new Error('Mac screensaver host is missing');
-    var title = fileSafe(titleFor(saver, cfg)), dir = title + '.saver/Contents/';
+    if (!window.MacSign) throw new Error('Mac signing code is missing');
+    var title = fileSafe(titleFor(saver, cfg)), dir = title + '.saver/Contents/', id = randomHex(8);
+    var plist = utf8(infoPlist(title, id));
+    var page = utf8(html(saver, cfg, { screensaver: true }));
+    var exe = b64(window.SAVER_STUB_B64);
+    // ad-hoc sign the whole bundle (like `codesign -s -`), sealing Info.plist and the page
+    var codeResources = window.MacSign.signBundle(exe, 'com.screensaverstudio.saver.' + id, plist, { 'Resources/screensaver.html': page });
     return {
       filename: title + ' (Mac screensaver).zip',
       data: zip([
-        { name: dir + 'Info.plist', data: utf8(infoPlist(title, randomHex(8))) },
-        { name: dir + 'MacOS/ScreensaverStudio', data: b64(window.SAVER_STUB_B64), mode: 0x81ed },
-        { name: dir + 'Resources/screensaver.html', data: utf8(html(saver, cfg, { screensaver: true })) },
+        { name: dir + 'Info.plist', data: plist },
+        { name: dir + 'MacOS/ScreensaverStudio', data: exe, mode: 0x81ed },
+        { name: dir + 'Resources/screensaver.html', data: page },
+        { name: dir + '_CodeSignature/CodeResources', data: codeResources },
         { name: 'How to install (Mac).txt', data: utf8(macInstallText(title + '.saver')) }
       ])
     };

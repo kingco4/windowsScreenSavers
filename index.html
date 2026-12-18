@@ -4,46 +4,90 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Screensaver Studio</title>
-  <meta name="claude:search" content="A retro 1990s desktop-style studio, with a teal background, grey bevelled windows and a taskbar, for customising three screensavers: a Matrix-style digital rain that spells your name, a red wireframe ribbon that folds into your name, and 3D pipes built from circles, squares, triangles, stars or hearts. Adjust settings with live previews, then download a Windows .scr or Mac .saver screensaver, or a standalone HTML file.">
-  <meta name="description" content="Customise three classic-style screensavers (name rain, a name ribbon and 3D shape pipes), then download them as a real Windows screensaver.">
+  <meta name="claude:search" content="A late-1990s desktop recreated in the browser, with a blue sky and clouds wallpaper, a grid of desktop icons, draggable grey windows, a Start menu and taskbar, for customising three screensavers: a Matrix-style digital rain that spells your name, a red wireframe ribbon that folds into your name, and 3D pipes built from circles, squares, triangles, stars or hearts. Adjust settings with live previews, then download a Windows .scr or Mac .saver screensaver, or a standalone HTML file.">
+  <meta name="description" content="Customise three classic-style screensavers (name rain, a name ribbon and 3D shape pipes), then download them as a real Windows or Mac screensaver.">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div class="desktop">
-    <nav class="desk-icons" aria-label="Screensavers">
-      <a class="desk-icon" href="#matrix"><img data-icon="matrix" alt="" width="32" height="32"><span>Name Rain</span></a>
-      <a class="desk-icon" href="#ribbon"><img data-icon="ribbon" alt="" width="32" height="32"><span>Name Ribbon</span></a>
-      <a class="desk-icon" href="#pipes"><img data-icon="pipes" alt="" width="32" height="32"><span>Shape Pipes</span></a>
-      <a class="desk-icon" href="#install"><img data-icon="install" alt="" width="32" height="32"><span>How to install.txt</span></a>
+  <main id="desktop">
+    <nav class="desk-icons" aria-label="Desktop">
+      <a class="desk-icon" href="#computer" data-open="computer"><img data-icon="computer" alt="" width="32" height="32"><span>My Computer</span></a>
+      <a class="desk-icon" href="#recycle" data-open="recycle"><img data-icon="recycle" alt="" width="32" height="32" id="recycle-icon"><span>Recycle Bin</span></a>
+      <a class="desk-icon" href="#folder" data-open="folder"><img data-icon="folder" alt="" width="32" height="32"><span>Screensavers</span></a>
+      <a class="desk-icon" href="#matrix" data-open="matrix"><img data-icon="matrix" alt="" width="32" height="32"><span>Name Rain</span></a>
+      <a class="desk-icon" href="#ribbon" data-open="ribbon"><img data-icon="ribbon" alt="" width="32" height="32"><span>Name Ribbon</span></a>
+      <a class="desk-icon" href="#pipes" data-open="pipes"><img data-icon="pipes" alt="" width="32" height="32"><span>Shape Pipes</span></a>
+      <a class="desk-icon" href="#install" data-open="install"><img data-icon="install" alt="" width="32" height="32"><span>How to install.txt</span></a>
+      <a class="desk-icon" href="#welcome" data-open="welcome"><img data-icon="help" alt="" width="32" height="32"><span>Welcome</span></a>
     </nav>
 
-    <div class="windows">
-      <section class="window welcome" id="top">
-        <div class="title-bar"><span class="title-text"><img data-icon="studio" alt="" width="16" height="16">Welcome to Screensaver Studio</span>
-          <span class="title-buttons"><button type="button" tabindex="-1" aria-hidden="true">_</button><button type="button" tabindex="-1" aria-hidden="true">&#9633;</button><button type="button" tabindex="-1" aria-hidden="true">&times;</button></span></div>
-        <div class="window-body welcome-body">
-          <img class="welcome-art" data-icon="studio" alt="" width="64" height="64">
-          <div>
-            <h1>Make the classic screensavers yours.</h1>
-            <p>Put your name in the falling code, fold it into a flowing red ribbon, or rebuild the 3D pipes out of stars and hearts. Every change shows up live in the little monitor. When you're happy, download it as a real screensaver for Windows (<b>.scr</b>) or Mac (<b>.saver</b>), or as a web page that plays anywhere.</p>
-            <div class="welcome-buttons">
-              <a class="btn" href="#matrix">Name Rain</a>
-              <a class="btn" href="#ribbon">Name Ribbon</a>
-              <a class="btn" href="#pipes">Shape Pipes</a>
-            </div>
+    <!-- Welcome -->
+    <section class="window dialog" id="welcome" data-chrome data-title="Welcome to Screensaver Studio" data-icon="help" data-center="1" hidden>
+      <div class="window-body welcome-body">
+        <img class="welcome-art" data-icon="studio" alt="" width="64" height="64">
+        <div>
+          <h1>Make the classic screensavers yours.</h1>
+          <p>Put your name in the falling code, fold it into a flowing red ribbon, or rebuild the 3D pipes out of stars and hearts. Every change shows up live in the little monitor. When you're happy, download it as a real screensaver for Windows (<b>.scr</b>) or Mac (<b>.saver</b>), or as a web page that plays anywhere.</p>
+          <p class="hint-line">Double-click an icon on the desktop, or use the <b>Start</b> menu, to open a screensaver.</p>
+          <div class="welcome-buttons">
+            <button class="btn" type="button" data-open="matrix"><img data-icon="matrix" alt="" width="16" height="16">Name Rain</button>
+            <button class="btn" type="button" data-open="ribbon"><img data-icon="ribbon" alt="" width="16" height="16">Name Ribbon</button>
+            <button class="btn" type="button" data-open="pipes"><img data-icon="pipes" alt="" width="16" height="16">Shape Pipes</button>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="window saver" id="matrix"></section>
-      <section class="window saver" id="ribbon"></section>
-      <section class="window saver" id="pipes"></section>
+    <!-- The three screensavers (built by app.js) -->
+    <section class="window saver" id="matrix" hidden></section>
+    <section class="window saver" id="ribbon" hidden></section>
+    <section class="window saver" id="pipes" hidden></section>
 
-      <section class="window notepad" id="install">
-        <div class="title-bar"><span class="title-text"><img data-icon="install" alt="" width="16" height="16">How to install.txt - Notepad</span>
-          <span class="title-buttons"><button type="button" tabindex="-1" aria-hidden="true">_</button><button type="button" tabindex="-1" aria-hidden="true">&#9633;</button><button type="button" tabindex="-1" aria-hidden="true">&times;</button></span></div>
-        <div class="menu-bar" aria-hidden="true"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>S</u>earch</span><span><u>H</u>elp</span></div>
-        <div class="notepad-text">
+    <!-- Screensavers folder -->
+    <section class="window explorer" id="folder" data-chrome data-title="Screensavers" data-icon="folder" hidden>
+      <div class="menu-bar" aria-hidden="true"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>V</u>iew</span><span><u>G</u>o</span><span>F<u>a</u>vorites</span><span><u>H</u>elp</span></div>
+      <div class="address"><span>Address</span><div class="address-box"><img data-icon="folder" alt="" width="16" height="16">C:\Screensavers</div></div>
+      <div class="folder-view">
+        <button class="file" type="button" data-open="matrix"><img data-icon="matrix" alt="" width="32" height="32"><span>Name Rain.scr</span></button>
+        <button class="file" type="button" data-open="ribbon"><img data-icon="ribbon" alt="" width="32" height="32"><span>Name Ribbon.scr</span></button>
+        <button class="file" type="button" data-open="pipes"><img data-icon="pipes" alt="" width="32" height="32"><span>Shape Pipes.scr</span></button>
+        <button class="file" type="button" data-open="install"><img data-icon="install" alt="" width="32" height="32"><span>How to install.txt</span></button>
+      </div>
+      <div class="status-bar"><span>4 object(s)</span><span>Screensavers</span></div>
+    </section>
+
+    <!-- My Computer -->
+    <section class="window explorer" id="computer" data-chrome data-title="My Computer" data-icon="computer" hidden>
+      <div class="menu-bar" aria-hidden="true"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>V</u>iew</span><span><u>H</u>elp</span></div>
+      <div class="folder-view">
+        <button class="file" type="button" data-open="folder"><img data-icon="folder" alt="" width="32" height="32"><span>Screensavers (C:)</span></button>
+        <button class="file" type="button" data-open="install"><img data-icon="install" alt="" width="32" height="32"><span>How to install.txt</span></button>
+        <button class="file" type="button" data-open="recycle"><img data-icon="recycle" alt="" width="32" height="32"><span>Recycle Bin</span></button>
+      </div>
+      <div class="sysinfo">
+        <img data-icon="computer" alt="" width="32" height="32">
+        <div><b>Screensaver Studio</b><br>Three screensavers, made by you.<br>Runs entirely in your browser. Nothing is uploaded.</div>
+      </div>
+      <div class="status-bar"><span>3 object(s)</span><span>My Computer</span></div>
+    </section>
+
+    <!-- Recycle Bin -->
+    <section class="window explorer" id="recycle" data-chrome data-title="Recycle Bin" data-icon="recycle" hidden>
+      <div class="menu-bar" aria-hidden="true"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>V</u>iew</span><span><u>H</u>elp</span></div>
+      <div class="details" id="recycle-list">
+        <div class="row head"><span>Name</span><span>Original Location</span><span>Size</span></div>
+        <div class="row"><span>plain_black_screen.scr</span><span>C:\Screensavers</span><span>1 KB</span></div>
+        <div class="row"><span>boring_wallpaper.bmp</span><span>C:\My Documents</span><span>2,250 KB</span></div>
+        <div class="row"><span>todo_list_1999.txt</span><span>C:\My Documents</span><span>2 KB</span></div>
+      </div>
+      <div class="dialog-buttons"><button class="btn" type="button" id="empty-bin">Empty Recycle Bin</button></div>
+      <div class="status-bar"><span id="recycle-count">3 object(s)</span><span>Recycle Bin</span></div>
+    </section>
+
+    <!-- Install notes -->
+    <section class="window notepad" id="install" data-chrome data-title="How to install.txt - Notepad" data-icon="install" hidden>
+      <div class="menu-bar" aria-hidden="true"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>S</u>earch</span><span><u>H</u>elp</span></div>
+        <div class="notepad-text" tabindex="0">
 <h2>WINDOWS 10 / 11  (.scr download)</h2>
 <ol>
 <li>Click <b>Download for Windows (.scr)</b>. You get a .zip with your screensaver and these steps.</li>
@@ -64,19 +108,57 @@
 <h2>ANYWHERE ELSE  (.html download)</h2>
 <p>Open the file in any browser and double-click (or press F) for full screen. Great on a spare monitor or a TV. It works offline.</p>
         </div>
-      </section>
-    </div>
+    </section>
+
+    <!-- Shut Down dialog -->
+    <section class="window dialog" id="shutdown" data-chrome data-title="Shut Down Screensaver Studio" data-icon="shutdown" data-center="1" hidden>
+      <div class="window-body shutdown-body">
+        <img data-icon="shutdown" alt="" width="32" height="32">
+        <div>
+          <p>What do you want the computer to do?</p>
+          <label class="radio"><input type="radio" name="sd" value="saver" checked> Start a screensaver now</label>
+          <label class="radio"><input type="radio" name="sd" value="restart"> Restart the desktop</label>
+          <div class="dialog-buttons">
+            <button class="btn default" type="button" id="sd-ok">OK</button>
+            <button class="btn" type="button" data-cancel>Cancel</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Start menu -->
+  <div id="start-menu" class="start-menu" hidden>
+    <div class="start-banner"><span>Screensaver <b>Studio</b></span></div>
+    <ul>
+      <li><button type="button" data-open="matrix"><img data-icon="matrix" alt="" width="32" height="32"><span>Name Rain</span></button></li>
+      <li><button type="button" data-open="ribbon"><img data-icon="ribbon" alt="" width="32" height="32"><span>Name Ribbon</span></button></li>
+      <li><button type="button" data-open="pipes"><img data-icon="pipes" alt="" width="32" height="32"><span>Shape Pipes</span></button></li>
+      <li class="sep"></li>
+      <li><button type="button" data-open="folder"><img data-icon="folder" alt="" width="32" height="32"><span>Screensavers</span></button></li>
+      <li><button type="button" data-open="install"><img data-icon="install" alt="" width="32" height="32"><span>How to Install</span></button></li>
+      <li><button type="button" data-open="welcome"><img data-icon="help" alt="" width="32" height="32"><span>Help</span></button></li>
+      <li class="sep"></li>
+      <li><button type="button" data-open="shutdown"><img data-icon="shutdown" alt="" width="32" height="32"><span>Sh<u>u</u>t Down...</span></button></li>
+    </ul>
   </div>
 
   <footer class="taskbar">
-    <a class="btn start" href="#top"><img data-icon="studio" alt="" width="16" height="16"><b>Studio</b></a>
+    <button class="btn start" id="start" type="button" aria-haspopup="true"><img data-icon="studio" alt="" width="16" height="16"><b>Start</b></button>
     <span class="task-sep"></span>
-    <nav class="tasks" aria-label="Open windows">
-      <a class="btn task" href="#matrix"><img data-icon="matrix" alt="" width="16" height="16">Name Rain</a>
-      <a class="btn task" href="#ribbon"><img data-icon="ribbon" alt="" width="16" height="16">Name Ribbon</a>
-      <a class="btn task" href="#pipes"><img data-icon="pipes" alt="" width="16" height="16">Shape Pipes</a>
-    </nav>
-    <span class="tray"><span id="clock"></span></span>
+    <span class="quick-launch">
+      <button type="button" id="show-desktop" title="Show Desktop"><img data-icon="desktopIcon" alt="Show Desktop" width="16" height="16"></button>
+      <button type="button" data-open="matrix" title="Name Rain"><img data-icon="matrix" alt="Name Rain" width="16" height="16"></button>
+      <button type="button" data-open="ribbon" title="Name Ribbon"><img data-icon="ribbon" alt="Name Ribbon" width="16" height="16"></button>
+      <button type="button" data-open="pipes" title="Shape Pipes"><img data-icon="pipes" alt="Shape Pipes" width="16" height="16"></button>
+    </span>
+    <span class="task-sep"></span>
+    <nav class="tasks" id="tasks" aria-label="Open windows"></nav>
+    <span class="tray">
+      <img data-icon="speaker" alt="" width="16" height="16" title="Volume">
+      <img data-icon="computer" alt="" width="16" height="16" title="Screensaver Studio">
+      <span id="clock"></span>
+    </span>
   </footer>
 
   <script src="js/icons.js"></script>
@@ -85,7 +167,10 @@
   <script src="js/savers/pipes.js"></script>
   <script src="js/scr-stub.js"></script>
   <script src="js/saver-stub.js"></script>
+  <script src="js/macsign.js"></script>
   <script src="js/packager.js"></script>
+  <script src="js/desktop.js"></script>
+  <script src="js/extras.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
